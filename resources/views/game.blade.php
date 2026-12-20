@@ -259,17 +259,26 @@
         #versus-score .stat.active { outline:2px solid var(--accent); background:rgba(255,255,255,.16); }
         #versus-score .stat strong { font-size:1.15rem; }
 
+        /* Aviso de turno a pantalla completa, con mensaje en un modal central */
         .turn-announcement {
-            position: fixed; z-index: 1000; top: 18px; left: 50%;
-            transform: translateX(-50%) translateY(-18px); opacity: 0; pointer-events: none;
-            width: min(92vw, 440px); padding: 16px 22px; border-radius: 16px;
-            color: #fff; background: linear-gradient(135deg, var(--mid), var(--deep));
-            border: 2px solid var(--accent); box-shadow: 0 12px 35px rgba(0,0,0,.35);
-            text-align: center; font-size: 1.15rem; font-weight: 700;
-            transition: opacity .2s ease, transform .2s ease;
+            position: fixed; inset: 0; z-index: 1000;
+            display: grid; place-items: center; padding: 24px;
+            color: #fff; text-align: center; font-size: clamp(1.35rem, 4vw, 2rem);
+            font-weight: 700; line-height: 1.35;
+            background: rgba(3, 20, 35, .78); backdrop-filter: blur(7px);
+            opacity: 0; visibility: hidden; pointer-events: none;
+            transition: opacity .25s ease, visibility .25s ease;
         }
-        .turn-announcement.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
-        .turn-announcement.winner { font-size: 1.3rem; padding: 20px 24px; }
+        .turn-announcement::before {
+            content: ''; position: absolute; z-index: -1;
+            width: min(92vw, 560px); min-height: 190px;
+            border-radius: 24px; border: 2px solid var(--accent);
+            background: linear-gradient(160deg, var(--modal-a), var(--modal-b));
+            box-shadow: 0 22px 65px rgba(0,0,0,.5), 0 0 28px var(--glow);
+        }
+        .turn-announcement.visible { opacity: 1; visibility: visible; }
+        .turn-announcement.winner { font-size: clamp(1.5rem, 4.5vw, 2.2rem); }
+        .turn-announcement.winner::before { min-height: 220px; border-color: var(--accent); }
 
         .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
