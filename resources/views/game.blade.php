@@ -776,9 +776,9 @@
             showTurnAnnouncement(`¡Comienza la partida! ¡Es el turno de ${state.players[0].name}!`);
         });
 
-        document.querySelectorAll('.levels button').forEach((btn) => {
+        document.querySelectorAll('[data-level]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                document.querySelectorAll('.levels button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+                document.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
                 btn.setAttribute('aria-pressed', 'true');
                 state.level = btn.dataset.level;
                 newGame();
