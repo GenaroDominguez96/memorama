@@ -255,6 +255,12 @@
         .modal .actions { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 
         [hidden] { display: none !important; }
+        /* Primera pantalla del modo versus: solo selección de jugadores. */
+        body.versus-setup-mode .game-controls,
+        body.versus-setup-mode .progress,
+        body.versus-setup-mode .board,
+        body.versus-setup-mode aside,
+        body.versus-setup-mode #versus-score { display: none !important; }
         #versus-setup label { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:.9rem; }
         #versus-score .stat.active { outline:2px solid var(--accent); background:rgba(255,255,255,.16); }
         #versus-score .stat strong { font-size:1.15rem; }
@@ -336,7 +342,7 @@
                 <div class="stat"><small>Turno</small><strong id="turn-label">Jugador 1</strong></div>
                 <div class="stat" id="player-two-card"><small id="player-two-label">Jugador 2</small><strong id="player-two-score">0</strong></div>
             </div>
-            <div class="panel hud">
+            <div class="panel hud game-controls">
                 <div class="levels" role="group" aria-label="Nivel">
                     @foreach ($levels as $key => $level)
                         <button type="button" data-level="{{ $key }}" aria-pressed="{{ $key === 'normal' ? 'true' : 'false' }}">
@@ -719,6 +725,7 @@
         function setMode(mode) {
             state.mode = mode;
             state.versusStarted = false;
+            document.body.classList.toggle('versus-setup-mode', mode === 'versus');
             document.querySelectorAll('[data-mode]').forEach((button) =>
                 button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
             $('versus-setup').hidden = mode !== 'versus';
@@ -743,6 +750,7 @@
             }
             state.players = [{ name: nameOne.slice(0, 20), score: 0 }, { name: nameTwo.slice(0, 20), score: 0 }];
             state.versusStarted = true;
+            document.body.classList.remove('versus-setup-mode');
             updateVersusHud();
             newGame();
             // Espera al siguiente frame para mostrar el modal cuando el tablero ya quedó listo.
@@ -769,6 +777,7 @@
                 newGame();
                 if (state.mode === 'versus') {
                     state.versusStarted = false;
+                    document.body.classList.add('versus-setup-mode');
                     $('versus-setup').hidden = false;
                     $('versus-score').hidden = true;
                     announce('Elige quiénes van a jugar y comienza la partida.');
@@ -776,7 +785,10 @@
             });
         });
         $('restart').addEventListener('click', () => {
-            if (state.mode === 'versus') state.versusStarted = false;
+            if (state.mode === 'versus') {
+                state.versusStarted = false;
+                document.body.classList.add('versus-setup-mode');
+            }
             newGame();
         });
         $('play-again').addEventListener('click', () => {
