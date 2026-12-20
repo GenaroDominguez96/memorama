@@ -337,6 +337,14 @@
                     <label>Jugador 1 <input id="player-one-name" maxlength="20" value="Jugador 1" style="font:inherit;padding:8px;border-radius:9px;max-width:150px"></label>
                     <label>Jugador 2 <input id="player-two-name" maxlength="20" value="Jugador 2" style="font:inherit;padding:8px;border-radius:9px;max-width:150px"></label>
                 </div>
+                <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                    <strong>Selecciona la dificultad</strong>
+                    <div class="levels" role="group" aria-label="Dificultad Versus">
+                        @foreach ($levels as $key => $level)
+                            <button type="button" data-versus-level="{{ $key }}" aria-pressed="{{ $key === 'normal' ? 'true' : 'false' }}">{{ $level['label'] }}</button>
+                        @endforeach
+                    </div>
+                </div>
                 <button type="button" class="btn" id="start-versus">⚔️ Comenzar partida</button>
             </div>
             <div class="panel hud" id="versus-score" hidden style="justify-content:space-around">
@@ -753,7 +761,7 @@
             $('versus-score').hidden = mode !== 'versus';
             document.querySelector('.levels[aria-label="Nivel"]').hidden = mode === 'versus';
             $('restart').textContent = mode === 'versus' ? '↻ Reiniciar partida' : '↻ Reiniciar';
-            $('rank-level').textContent = mode === 'versus' ? 'Modo local · 2 jugadores' : `Nivel ${LEVELS[state.level].label}`;
+            $('rank-level').textContent = mode === 'versus' ? `Modo Versus · Nivel ${LEVELS[state.level].label}` : `Nivel ${LEVELS[state.level].label}`;
             closeModal();
             newGame();
         }
@@ -761,6 +769,15 @@
         document.querySelectorAll('[data-mode]').forEach((button) => {
             button.addEventListener('click', () => setMode(button.dataset.mode));
         });
+        document.querySelectorAll('[data-versus-level]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('[data-versus-level]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+                btn.setAttribute('aria-pressed', 'true');
+                state.level = btn.dataset.versusLevel;
+                $('rank-level').textContent = `Modo Versus · Nivel ${LEVELS[state.level].label}`;
+            });
+        });
+
         $('start-versus').addEventListener('click', () => {
             const nameOne = $('player-one-name').value.trim() || 'Jugador 1';
             const nameTwo = $('player-two-name').value.trim() || 'Jugador 2';
