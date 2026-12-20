@@ -269,8 +269,10 @@
         .turn-announcement {
             position: fixed; inset: 0; z-index: 10000;
             display: grid; place-items: center; padding: 24px;
-            color: #fff; text-align: center; font-size: clamp(1.35rem, 4vw, 2rem);
-            font-weight: 700; line-height: 1.35;
+            color: #fff; text-align: center;
+            font-size: clamp(1.15rem, 2.6vw, 1.7rem);
+            font-weight: 800; line-height: 1.35;
+            white-space: pre-line;
             background: rgba(3, 20, 35, .78); backdrop-filter: blur(7px);
             opacity: 0; visibility: hidden; pointer-events: none;
             transition: opacity .25s ease, visibility .25s ease;
@@ -283,7 +285,7 @@
             box-shadow: 0 22px 65px rgba(0,0,0,.5), 0 0 28px var(--glow);
         }
         .turn-announcement.visible { opacity: 1; visibility: visible; }
-        .turn-announcement.winner { font-size: clamp(1.5rem, 4.5vw, 2.2rem); }
+        .turn-announcement.winner { font-size: clamp(1.2rem, 3vw, 1.8rem); }
         .turn-announcement.winner::before { min-height: 220px; border-color: var(--accent); }
 
         .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -773,7 +775,7 @@
             updateVersusHud();
             newGame();
             // Aviso inicial con el mismo formato visual que los avisos de cambio de turno.
-            showTurnAnnouncement(`¡Comienza la partida! ¡Es el turno de ${state.players[0].name}!`);
+            showTurnAnnouncement(`¡Comienza la partida!\nEmpieza ${state.players[0].name}.`);
         });
 
         document.querySelectorAll('[data-level]').forEach((btn) => {
