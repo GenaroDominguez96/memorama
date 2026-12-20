@@ -254,6 +254,11 @@
         .modal .msg { min-height: 1.3em; font-size: .9rem; color: var(--accent); }
         .modal .actions { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 
+        [hidden] { display: none !important; }
+        #versus-setup label { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:.9rem; }
+        #versus-score .stat.active { outline:2px solid var(--accent); background:rgba(255,255,255,.16); }
+        #versus-score .stat strong { font-size:1.15rem; }
+
         .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
         @media (max-width: 860px) {
@@ -291,6 +296,22 @@
         </header>
 
         <section>
+            <div class="panel hud" style="margin-bottom:12px;justify-content:center">
+                <div class="levels" role="group" aria-label="Modo de juego">
+                    <button type="button" data-mode="solo" aria-pressed="true">👤 Individual</button>
+                    <button type="button" data-mode="versus" aria-pressed="false">⚔️ Versus</button>
+                </div>
+            </div>
+            <div class="panel hud" id="versus-setup" hidden style="margin-bottom:12px;gap:10px;justify-content:center">
+                <label>Jugador 1 <input id="player-one-name" maxlength="20" value="Jugador 1" style="font:inherit;padding:8px;border-radius:9px;max-width:150px"></label>
+                <label>Jugador 2 <input id="player-two-name" maxlength="20" value="Jugador 2" style="font:inherit;padding:8px;border-radius:9px;max-width:150px"></label>
+                <button type="button" class="btn" id="start-versus">⚔️ Comenzar versus</button>
+            </div>
+            <div class="panel hud" id="versus-score" hidden style="justify-content:space-around">
+                <div class="stat" id="player-one-card"><small id="player-one-label">Jugador 1</small><strong id="player-one-score">0</strong></div>
+                <div class="stat"><small>Turno</small><strong id="turn-label">Jugador 1</strong></div>
+                <div class="stat" id="player-two-card"><small id="player-two-label">Jugador 2</small><strong id="player-two-score">0</strong></div>
+            </div>
             <div class="panel hud">
                 <div class="levels" role="group" aria-label="Nivel">
                     @foreach ($levels as $key => $level)
@@ -353,6 +374,10 @@
         const state = {
             level: 'normal', theme: 'marino', first: null, lock: false,
             moves: 0, matched: 0, seconds: 0, timer: null, started: false, saved: false,
+            mode: 'solo', currentPlayer: 0, players: [
+                { name: 'Jugador 1', score: 0 },
+                { name: 'Jugador 2', score: 0 },
+            ],
         };
 
         // ---------- Utilidades ----------
@@ -383,7 +408,9 @@
         // ---------- Juego ----------
         function newGame() {
             clearInterval(state.timer);
-            Object.assign(state, { first: null, lock: false, moves: 0, matched: 0, seconds: 0, started: false, saved: false });
+            Object.assign(state, { first: null, lock: false, moves: 0, matched: 0, seconds: 0, started: false, saved: false, currentPlayer: 0 });
+            state.players.forEach((player) => { player.score = 0; });
+            updateVersusHud();
 
             const { pairs, cols } = LEVELS[state.level];
             const symbols = shuffle(THEMES[state.theme].deck).slice(0, pairs);
@@ -430,8 +457,12 @@
             if (a.dataset.symbol === b.dataset.symbol) {
                 [a, b].forEach((c) => { c.classList.add('matched'); c.disabled = true; });
                 state.matched++;
-                announce(`¡Pareja encontrada! ${a.dataset.symbol}`);
+                if (state.mode === 'versus') state.players[state.currentPlayer].score++;
+                announce(state.mode === 'versus'
+                    ? `¡Pareja para ${state.players[state.currentPlayer].name}! Conserva el turno.`
+                    : `¡Pareja encontrada! ${a.dataset.symbol}`);
                 updateHud();
+                updateVersusHud();
                 if (state.matched === LEVELS[state.level].pairs) setTimeout(win, 600);
             } else {
                 state.lock = true;
@@ -443,9 +474,25 @@
                         c.setAttribute('aria-label', c.getAttribute('aria-label').replace(/,.*$/, ', boca abajo'));
                     });
                     state.lock = false;
-                }, 950);
+                    if (state.mode === 'versus') {
+                        state.currentPlayer = state.currentPlayer === 0 ? 1 : 0;
+                        updateVersusHud();
+                        announce(`Turno de ${state.players[state.currentPlayer].name}`);
+                    }
+                }, 1100);
                 updateHud();
             }
+        }
+
+        function updateVersusHud() {
+            const active = state.players[state.currentPlayer];
+            $('player-one-label').textContent = state.players[0].name;
+            $('player-two-label').textContent = state.players[1].name;
+            $('player-one-score').textContent = state.players[0].score;
+            $('player-two-score').textContent = state.players[1].score;
+            $('turn-label').textContent = active.name;
+            $('player-one-card').classList.toggle('active', state.currentPlayer === 0);
+            $('player-two-card').classList.toggle('active', state.currentPlayer === 1);
         }
 
         function updateHud() {
@@ -459,6 +506,20 @@
         // ---------- Victoria ----------
         function win() {
             clearInterval(state.timer);
+            if (state.mode === 'versus') {
+                const [one, two] = state.players;
+                const title = one.score === two.score ? '¡Es un empate!' : `¡Ganó ${one.score > two.score ? one.name : two.name}!`;
+                $('stars').textContent = '🏆 ⚔️ 🏆';
+                $('win-title').textContent = title;
+                $('summary').textContent = `${one.name}: ${one.score} parejas · ${two.name}: ${two.score} parejas · ${state.moves} movimientos · ${fmt(state.seconds)}`;
+                $('points').textContent = `${one.score} - ${two.score}`;
+                $('save-form').hidden = true;
+                $('save-msg').textContent = 'Partida versus finalizada';
+                $('overlay').classList.add('open');
+                burst();
+                return;
+            }
+            $('win-title').textContent = '¡Lo lograste!';
             const stars = calcStars(state.level, state.moves);
             $('stars').innerHTML = [1, 2, 3]
                 .map((n) => `<span class="${n <= stars ? '' : 'off'}" style="animation-delay:${n * 150}ms">⭐</span>`)
@@ -617,6 +678,37 @@
         }
 
         // ---------- Eventos ----------
+        function setMode(mode) {
+            state.mode = mode;
+            document.querySelectorAll('[data-mode]').forEach((button) =>
+                button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+            $('versus-setup').hidden = mode !== 'versus';
+            $('versus-score').hidden = mode !== 'versus';
+            document.querySelector('.levels').hidden = mode === 'versus';
+            $('restart').textContent = mode === 'versus' ? '↻ Reiniciar partida' : '↻ Reiniciar';
+            $('rank-level').textContent = mode === 'versus' ? 'Modo local · 2 jugadores' : `Nivel ${LEVELS[state.level].label}`;
+            closeModal();
+            newGame();
+        }
+
+        document.querySelectorAll('[data-mode]').forEach((button) => {
+            button.addEventListener('click', () => setMode(button.dataset.mode));
+        });
+        $('start-versus').addEventListener('click', () => {
+            const nameOne = $('player-one-name').value.trim() || 'Jugador 1';
+            const nameTwo = $('player-two-name').value.trim() || 'Jugador 2';
+            if (nameOne.toLocaleLowerCase() === nameTwo.toLocaleLowerCase()) {
+                announce('Escribe nombres diferentes para cada jugador.');
+                $('player-two-name').focus();
+                return;
+            }
+            state.players = [{ name: nameOne.slice(0, 20), score: 0 }, { name: nameTwo.slice(0, 20), score: 0 }];
+            updateVersusHud();
+            newGame();
+            $('versus-setup').hidden = true;
+            announce(`Comienza ${state.players[0].name}`);
+        });
+
         document.querySelectorAll('.levels button').forEach((btn) => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.levels button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
