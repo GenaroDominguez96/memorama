@@ -426,12 +426,30 @@
         let announcementTimer = null;
         const showTurnAnnouncement = (text, winner = false) => {
             const notice = $('turn-announcement');
+            if (!notice) {
+                announce(text);
+                return;
+            }
             clearTimeout(announcementTimer);
             notice.textContent = text;
             notice.classList.toggle('winner', winner);
             notice.classList.add('visible');
+            // Refuerzo inline: evita que reglas de otros estilos impidan mostrar el aviso.
+            Object.assign(notice.style, {
+                display: 'grid',
+                position: 'fixed',
+                inset: '0',
+                zIndex: '2147483647',
+                opacity: '1',
+                visibility: 'visible',
+                pointerEvents: 'none'
+            });
             announce(text);
-            announcementTimer = setTimeout(() => notice.classList.remove('visible', 'winner'), winner ? 4200 : 2400);
+            announcementTimer = setTimeout(() => {
+                notice.classList.remove('visible', 'winner');
+                notice.style.opacity = '0';
+                notice.style.visibility = 'hidden';
+            }, winner ? 4200 : 3000);
         };
         const escapeHtml = (str) => String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -754,12 +772,8 @@
             document.body.classList.remove('versus-setup-mode');
             updateVersusHud();
             newGame();
-            // Espera al siguiente frame para mostrar el modal cuando el tablero ya quedó listo.
-            // El aviso vive directamente en body para quedar por encima de cualquier contenedor.
-            // Un pequeño retraso permite que el navegador pinte primero el tablero.
-            setTimeout(() => {
-                showTurnAnnouncement(`¡Comienza la partida! Empieza ${state.players[0].name}.`);
-            }, 80);
+            // Mostrar el aviso inmediatamente después de preparar el tablero.
+            showTurnAnnouncement(`¡Comienza la partida! Empieza ${state.players[0].name}.`);
         });
 
         document.querySelectorAll('.levels button').forEach((btn) => {
