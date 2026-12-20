@@ -451,7 +451,7 @@
                 notice.classList.remove('visible', 'winner');
                 notice.style.opacity = '0';
                 notice.style.visibility = 'hidden';
-            }, winner ? 4200 : 4000);
+            }, winner ? 2500 : 1500);
         };
         const escapeHtml = (str) => String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
