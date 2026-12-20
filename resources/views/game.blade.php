@@ -297,7 +297,7 @@
 
         <section>
             <div class="panel hud" style="margin-bottom:12px;justify-content:center">
-                <div class="levels" role="group" aria-label="Modo de juego">
+                <div class="levels mode-selector" role="group" aria-label="Modo de juego">
                     <button type="button" data-mode="solo" aria-pressed="true">👤 Individual</button>
                     <button type="button" data-mode="versus" aria-pressed="false">⚔️ Versus</button>
                 </div>
@@ -412,6 +412,7 @@
             state.players.forEach((player) => { player.score = 0; });
             updateVersusHud();
 
+            $('versus-setup').hidden = state.mode !== 'versus';
             const { pairs, cols } = LEVELS[state.level];
             const symbols = shuffle(THEMES[state.theme].deck).slice(0, pairs);
             const cards = shuffle([...symbols, ...symbols]);
@@ -442,7 +443,7 @@
         }
 
         function flip(card, index) {
-            if (state.lock || card === state.first || card.classList.contains('matched') || card.classList.contains('flipped')) return;
+            if (state.lock || $('overlay').classList.contains('open') || card === state.first || card.classList.contains('matched') || card.classList.contains('flipped')) return;
             if (!state.started) startTimer();
 
             card.classList.add('flipped');
@@ -569,7 +570,7 @@
 
         // ---------- Ranking ----------
         function renderRanking(list, highlight = null) {
-            $('rank-level').textContent = `Nivel ${LEVELS[state.level].label}`;
+            $('rank-level').textContent = state.mode === 'versus' ? 'Modo local · 2 jugadores' : `Nivel ${LEVELS[state.level].label}`;
             if (!list.length) {
                 $('ranking').innerHTML = '<p class="empty">Aún no hay puntajes.<br>¡Sé el primero! 🐠</p>';
                 return;
@@ -684,7 +685,7 @@
                 button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
             $('versus-setup').hidden = mode !== 'versus';
             $('versus-score').hidden = mode !== 'versus';
-            document.querySelector('.levels').hidden = mode === 'versus';
+            document.querySelector('.levels[aria-label="Nivel"]').hidden = mode === 'versus';
             $('restart').textContent = mode === 'versus' ? '↻ Reiniciar partida' : '↻ Reiniciar';
             $('rank-level').textContent = mode === 'versus' ? 'Modo local · 2 jugadores' : `Nivel ${LEVELS[state.level].label}`;
             closeModal();
@@ -714,6 +715,7 @@
                 document.querySelectorAll('.levels button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
                 btn.setAttribute('aria-pressed', 'true');
                 state.level = btn.dataset.level;
+                if (state.mode === 'versus') $('versus-setup').hidden = false;
                 newGame();
                 loadRanking();
             });
@@ -723,11 +725,21 @@
                 if (btn.dataset.theme === state.theme) return;
                 applyTheme(btn.dataset.theme);
                 announce(`Tema ${THEMES[state.theme].label}`);
+                if (state.mode === 'versus') {
+                    $('versus-setup').hidden = false;
+                    announce('Elige los nombres y comienza una nueva partida versus.');
+                }
                 newGame();
             });
         });
-        $('restart').addEventListener('click', newGame);
-        $('play-again').addEventListener('click', newGame);
+        $('restart').addEventListener('click', () => {
+            if (state.mode === 'versus') $('versus-setup').hidden = false;
+            newGame();
+        });
+        $('play-again').addEventListener('click', () => {
+            if (state.mode === 'versus') $('versus-setup').hidden = false;
+            newGame();
+        });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && $('overlay').classList.contains('open')) closeModal();
         });
@@ -738,6 +750,7 @@
         applyTheme(savedTheme, { animate: false });
         renderRanking(INITIAL_SCORES);
         newGame();
+        setMode('solo');
     </script>
 </body>
 </html>
