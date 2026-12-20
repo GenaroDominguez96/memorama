@@ -323,10 +323,13 @@
                     <button type="button" data-mode="versus" aria-pressed="false">⚔️ Versus</button>
                 </div>
             </div>
-            <div class="panel hud" id="versus-setup" hidden style="margin-bottom:12px;gap:10px;justify-content:center">
-                <label>Jugador 1 <input id="player-one-name" maxlength="20" value="Jugador 1" style="font:inherit;padding:8px;border-radius:9px;max-width:150px"></label>
-                <label>Jugador 2 <input id="player-two-name" maxlength="20" value="Jugador 2" style="font:inherit;padding:8px;border-radius:9px;max-width:150px"></label>
-                <button type="button" class="btn" id="start-versus">⚔️ Comenzar versus</button>
+            <div class="panel hud" id="versus-setup" hidden style="margin-bottom:12px;gap:12px;justify-content:center;flex-direction:column">
+                <h2 style="width:100%;text-align:center">⚔️ ¿Quiénes van a jugar?</h2>
+                <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">
+                    <label>Jugador 1 <input id="player-one-name" maxlength="20" value="Jugador 1" style="font:inherit;padding:8px;border-radius:9px;max-width:150px"></label>
+                    <label>Jugador 2 <input id="player-two-name" maxlength="20" value="Jugador 2" style="font:inherit;padding:8px;border-radius:9px;max-width:150px"></label>
+                </div>
+                <button type="button" class="btn" id="start-versus">⚔️ Comenzar partida</button>
             </div>
             <div class="panel hud" id="versus-score" hidden style="justify-content:space-around">
                 <div class="stat" id="player-one-card"><small id="player-one-label">Jugador 1</small><strong id="player-one-score">0</strong></div>
@@ -396,7 +399,7 @@
         const state = {
             level: 'normal', theme: 'marino', first: null, lock: false,
             moves: 0, matched: 0, seconds: 0, timer: null, started: false, saved: false,
-            mode: 'solo', currentPlayer: 0, players: [
+            mode: 'solo', versusStarted: false, currentPlayer: 0, players: [
                 { name: 'Jugador 1', score: 0 },
                 { name: 'Jugador 2', score: 0 },
             ],
@@ -444,8 +447,8 @@
             state.players.forEach((player) => { player.score = 0; });
             updateVersusHud();
 
-            $('versus-setup').hidden = state.mode !== 'versus';
-            $('versus-score').hidden = state.mode !== 'versus';
+            $('versus-setup').hidden = state.mode !== 'versus' || state.versusStarted;
+            $('versus-score').hidden = state.mode !== 'versus' || !state.versusStarted;
             const { pairs, cols } = LEVELS[state.level];
             const symbols = shuffle(THEMES[state.theme].deck).slice(0, pairs);
             const cards = shuffle([...symbols, ...symbols]);
@@ -715,6 +718,7 @@
         // ---------- Eventos ----------
         function setMode(mode) {
             state.mode = mode;
+            state.versusStarted = false;
             document.querySelectorAll('[data-mode]').forEach((button) =>
                 button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
             $('versus-setup').hidden = mode !== 'versus';
@@ -738,9 +742,9 @@
                 return;
             }
             state.players = [{ name: nameOne.slice(0, 20), score: 0 }, { name: nameTwo.slice(0, 20), score: 0 }];
+            state.versusStarted = true;
             updateVersusHud();
             newGame();
-            $('versus-setup').hidden = true;
             // Espera al siguiente frame para mostrar el modal cuando el tablero ya quedó listo.
             requestAnimationFrame(() => {
                 showTurnAnnouncement(`¡Comienza la partida! Empieza ${state.players[0].name}.`);
@@ -764,18 +768,20 @@
                 announce(`Tema ${THEMES[state.theme].label}`);
                 newGame();
                 if (state.mode === 'versus') {
+                    state.versusStarted = false;
                     $('versus-setup').hidden = false;
-                    announce('Elige los nombres y comienza una nueva partida versus.');
+                    $('versus-score').hidden = true;
+                    announce('Elige quiénes van a jugar y comienza la partida.');
                 }
             });
         });
         $('restart').addEventListener('click', () => {
+            if (state.mode === 'versus') state.versusStarted = false;
             newGame();
-            if (state.mode === 'versus') $('versus-setup').hidden = false;
         });
         $('play-again').addEventListener('click', () => {
+            if (state.mode === 'versus') state.versusStarted = false;
             newGame();
-            if (state.mode === 'versus') $('versus-setup').hidden = false;
         });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && $('overlay').classList.contains('open')) closeModal();
