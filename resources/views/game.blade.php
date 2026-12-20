@@ -259,6 +259,18 @@
         #versus-score .stat.active { outline:2px solid var(--accent); background:rgba(255,255,255,.16); }
         #versus-score .stat strong { font-size:1.15rem; }
 
+        .turn-announcement {
+            position: fixed; z-index: 1000; top: 18px; left: 50%;
+            transform: translateX(-50%) translateY(-18px); opacity: 0; pointer-events: none;
+            width: min(92vw, 440px); padding: 16px 22px; border-radius: 16px;
+            color: #fff; background: linear-gradient(135deg, var(--mid), var(--deep));
+            border: 2px solid var(--accent); box-shadow: 0 12px 35px rgba(0,0,0,.35);
+            text-align: center; font-size: 1.15rem; font-weight: 700;
+            transition: opacity .2s ease, transform .2s ease;
+        }
+        .turn-announcement.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .turn-announcement.winner { font-size: 1.3rem; padding: 20px 24px; }
+
         .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
         @media (max-width: 860px) {
@@ -331,6 +343,7 @@
             <div class="progress" aria-hidden="true"><div id="bar"></div></div>
             <div class="board" id="board" aria-label="Tablero de cartas"></div>
             <p class="sr-only" aria-live="polite" id="announcer"></p>
+    <div class="turn-announcement" id="turn-announcement" role="status" aria-live="assertive"></div>
         </section>
 
         <aside class="panel">
@@ -391,6 +404,16 @@
         };
         const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
         const announce = (text) => { $('announcer').textContent = text; };
+        let announcementTimer = null;
+        const showTurnAnnouncement = (text, winner = false) => {
+            const notice = $('turn-announcement');
+            clearTimeout(announcementTimer);
+            notice.textContent = text;
+            notice.classList.toggle('winner', winner);
+            notice.classList.add('visible');
+            announce(text);
+            announcementTimer = setTimeout(() => notice.classList.remove('visible', 'winner'), winner ? 4200 : 2400);
+        };
         const escapeHtml = (str) => String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
         // Mismo cálculo que Score::calculatePoints, solo para mostrarlo; el servidor es la fuente de verdad.
@@ -479,7 +502,7 @@
                     if (state.mode === 'versus') {
                         state.currentPlayer = state.currentPlayer === 0 ? 1 : 0;
                         updateVersusHud();
-                        announce(`Turno de ${state.players[state.currentPlayer].name}`);
+                        showTurnAnnouncement(`¡Es el turno de ${state.players[state.currentPlayer].name}!`);
                     }
                 }, 1100);
                 updateHud();
@@ -510,7 +533,7 @@
             clearInterval(state.timer);
             if (state.mode === 'versus') {
                 const [one, two] = state.players;
-                const title = one.score === two.score ? '¡Es un empate!' : `¡Ganó ${one.score > two.score ? one.name : two.name}!`;
+                const title = one.score === two.score ? '¡Es un empate!' : `🏆 ¡Ganó ${one.score > two.score ? one.name : two.name}!`;
                 $('stars').textContent = '🏆 ⚔️ 🏆';
                 $('win-title').textContent = title;
                 $('summary').textContent = `${one.name}: ${one.score} parejas · ${two.name}: ${two.score} parejas · ${state.moves} movimientos · ${fmt(state.seconds)}`;
@@ -518,6 +541,7 @@
                 $('save-form').hidden = true;
                 $('save-msg').textContent = 'Partida versus finalizada';
                 $('overlay').classList.add('open');
+                showTurnAnnouncement(title, true);
                 burst();
                 return;
             }
@@ -708,7 +732,7 @@
             updateVersusHud();
             newGame();
             $('versus-setup').hidden = true;
-            announce(`Comienza ${state.players[0].name}`);
+            showTurnAnnouncement(`¡Comienza la partida! Empieza ${state.players[0].name}.`);
         });
 
         document.querySelectorAll('.levels button').forEach((btn) => {
