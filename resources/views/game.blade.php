@@ -449,7 +449,7 @@
                 notice.classList.remove('visible', 'winner');
                 notice.style.opacity = '0';
                 notice.style.visibility = 'hidden';
-            }, winner ? 4200 : 3000);
+            }, winner ? 4200 : 4000);
         };
         const escapeHtml = (str) => String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -772,8 +772,8 @@
             document.body.classList.remove('versus-setup-mode');
             updateVersusHud();
             newGame();
-            // Mostrar el aviso inmediatamente después de preparar el tablero.
-            showTurnAnnouncement(`¡Comienza la partida! Empieza ${state.players[0].name}.`);
+            // Aviso inicial con el mismo formato visual que los avisos de cambio de turno.
+            showTurnAnnouncement(`¡Comienza la partida! ¡Es el turno de ${state.players[0].name}!`);
         });
 
         document.querySelectorAll('.levels button').forEach((btn) => {
