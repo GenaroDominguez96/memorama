@@ -413,6 +413,7 @@
             updateVersusHud();
 
             $('versus-setup').hidden = state.mode !== 'versus';
+            $('versus-score').hidden = state.mode !== 'versus';
             const { pairs, cols } = LEVELS[state.level];
             const symbols = shuffle(THEMES[state.theme].deck).slice(0, pairs);
             const cards = shuffle([...symbols, ...symbols]);
@@ -715,8 +716,8 @@
                 document.querySelectorAll('.levels button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
                 btn.setAttribute('aria-pressed', 'true');
                 state.level = btn.dataset.level;
-                if (state.mode === 'versus') $('versus-setup').hidden = false;
                 newGame();
+                if (state.mode === 'versus') $('versus-setup').hidden = false;
                 loadRanking();
             });
         });
@@ -725,20 +726,20 @@
                 if (btn.dataset.theme === state.theme) return;
                 applyTheme(btn.dataset.theme);
                 announce(`Tema ${THEMES[state.theme].label}`);
+                newGame();
                 if (state.mode === 'versus') {
                     $('versus-setup').hidden = false;
                     announce('Elige los nombres y comienza una nueva partida versus.');
                 }
-                newGame();
             });
         });
         $('restart').addEventListener('click', () => {
-            if (state.mode === 'versus') $('versus-setup').hidden = false;
             newGame();
+            if (state.mode === 'versus') $('versus-setup').hidden = false;
         });
         $('play-again').addEventListener('click', () => {
-            if (state.mode === 'versus') $('versus-setup').hidden = false;
             newGame();
+            if (state.mode === 'versus') $('versus-setup').hidden = false;
         });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && $('overlay').classList.contains('open')) closeModal();
