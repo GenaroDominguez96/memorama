@@ -741,7 +741,10 @@
             updateVersusHud();
             newGame();
             $('versus-setup').hidden = true;
-            showTurnAnnouncement(`¡Comienza la partida! Empieza ${state.players[0].name}.`);
+            // Espera al siguiente frame para mostrar el modal cuando el tablero ya quedó listo.
+            requestAnimationFrame(() => {
+                showTurnAnnouncement(`¡Comienza la partida! Empieza ${state.players[0].name}.`);
+            });
         });
 
         document.querySelectorAll('.levels button').forEach((btn) => {
