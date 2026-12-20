@@ -267,7 +267,7 @@
 
         /* Aviso de turno a pantalla completa, con mensaje en un modal central */
         .turn-announcement {
-            position: fixed; inset: 0; z-index: 1000;
+            position: fixed; inset: 0; z-index: 10000;
             display: grid; place-items: center; padding: 24px;
             color: #fff; text-align: center; font-size: clamp(1.35rem, 4vw, 2rem);
             font-weight: 700; line-height: 1.35;
@@ -361,7 +361,6 @@
             <div class="progress" aria-hidden="true"><div id="bar"></div></div>
             <div class="board" id="board" aria-label="Tablero de cartas"></div>
             <p class="sr-only" aria-live="polite" id="announcer"></p>
-    <div class="turn-announcement" id="turn-announcement" role="status" aria-live="assertive"></div>
         </section>
 
         <aside class="panel">
@@ -391,6 +390,8 @@
             </div>
         </div>
     </div>
+
+    <div class="turn-announcement" id="turn-announcement" role="status" aria-live="assertive"></div>
 
     <script>
         const LEVELS = @json($levels);
@@ -754,9 +755,11 @@
             updateVersusHud();
             newGame();
             // Espera al siguiente frame para mostrar el modal cuando el tablero ya quedó listo.
-            requestAnimationFrame(() => {
+            // El aviso vive directamente en body para quedar por encima de cualquier contenedor.
+            // Un pequeño retraso permite que el navegador pinte primero el tablero.
+            setTimeout(() => {
                 showTurnAnnouncement(`¡Comienza la partida! Empieza ${state.players[0].name}.`);
-            });
+            }, 80);
         });
 
         document.querySelectorAll('.levels button').forEach((btn) => {
